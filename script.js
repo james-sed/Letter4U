@@ -50,7 +50,7 @@
   /* music: letter songs + the photos song, with a built-in music box tune as fallback */
   const audio = new Audio(); audio.loop = true; let ac, boxTimer, playing = false, nodes = [];
   const LETTER_SONGS = ["songs/LeeHi - ONLY (Lyrics).mp3", "songs/Taylor Swift- Dress.mp3", "songs/oChampagne Coast.mp3"];
-  const PHOTO_SONG = "songs/JVKE & LE SSERAFIM & TXT - butterflies (feat. TAEHYUN of TOMORROW X TOGETHER & Kim Chaewon of LE SSERAFIM).mp3";
+  const PHOTO_SONG = "songs/GUSTO - ZACK TABUDLO FT. AL JAMES.mp3";
   function letterSong(i) { if (i === 0) return LETTER_SONGS[0]; if (i === 1) return LETTER_SONGS[1]; if (i === S.letters.length - 1) return LETTER_SONGS[2]; }
   const TUNE = [72, 76, 79, 83, 81, 79, 76, 0, 74, 77, 81, 84, 83, 81, 79, 0, 76, 79, 84, 88, 86, 84, 81, 79, 77, 76, 74, 79, 72, 0, 0, 0];
   function box() {

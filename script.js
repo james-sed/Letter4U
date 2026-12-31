@@ -9,8 +9,25 @@
       { t: "When the clock strikes twelve", b: "12:00...\n\nIf you're reading this, then it's officially a new chapter na naman for all of us hehe. I hope you welcome this year with a happy heart and leave behind anything that made the past year a little difficult for you. Omg may pasok nanaman :<, anyway HAHAHAHAHA let's enjoy the moment muna. I just want you to know na I appreciate you more than you probably realize. Even the simplest things, like your random kwentos, your gift, your jokes, and the way you make ordinary days feel a little less ordinary, mean a lot to me. I hope you never forget how deserving you are of good things. So please be gentle with yourself, celebrate your little wins, and don't be too hard on yourself when things don't go as planned. Rooting for you alwaysss!! Andito lang ako, cheering for you from the sidelines (or baka katabi mo pa nga HAHAHA). 🤍." },
       { t: "My 2027 wishes for us", b: "Hmm, where do I even start? HAHAHA. I guess my biggest wish for us is that we never run out of reasons to enjoy each other's company. Sana kahit busy ang schedules natin or life gets a little hectic, we still find time for the little things. I wanna experience more firsts with you, discover new places, try random food spots, take silly pictures, make spontaneous plans, and collect memories that we'll randomly remember and laugh about someday. I also hope we get to see different sides of each other this year, even the makulit, sleepy, moody, and occasionally annoying ones HAHAHA. No pressure on what the future holds, let's just enjoy what we have and see where things take us. Also, praying we succeed sa defense, projects, exams, and more problems this year and upocoming years kasi its getting serious na rin. But I believe we can survive like we always do :) So ayun, here's to us and whatever 2027 has waiting for us. Hopefully, marami kang space sa calendar mo for me haaa jkkkkkkkk HAHAHHHAHAH." }
     ],
-    photos: Array.from({ length: 8 }, () => ({ id: "", c: "" })), song: null
+    photos: [
+      { id: "photos/first-photo.webp", c: "" },
+      { id: "photos/second-photo.webp", c: "" },
+      { id: "photos/third-photo.webp", c: "" },
+      { id: "photos/fourth-photo.webp", c: "" },
+      { id: "photos/fifth-photo.webp", c: "" },
+      { id: "photos/sixth-photo.webp", c: "" },
+      { id: "photos/seventh-photo.webp", c: "" },
+      { id: "photos/eighth-photo.webp", c: "" },
+      { id: "photos/ninth-photo.webp", c: "" },
+      { id: "photos/tenth-photo.webp", c: "" }
+    ], song: null
   };
+  function withDefaultPhotos(saved) {
+    const list = Array.isArray(saved && saved.photos) ? saved.photos : [];
+    const merged = DEF.photos.map((d, i) => { const p = list[i]; return p && p.id ? { id: p.id, c: p.c || "" } : { id: d.id, c: (p && p.c) || "" } });
+    list.slice(DEF.photos.length).forEach(p => { if (p && p.id) merged.push({ id: p.id, c: p.c || "" }) });
+    return merged;
+  }
   let S = structuredClone(DEF), db = null, assets = null, canEdit = true, editing = false, tab = "home", slot = 0, songUrl = "", loadedVer = "", ready = false, openAt = -1;
   const $ = id => document.getElementById(id);
   function el(tag, props, ...kids) { const e = document.createElement(tag); for (const k in props || {}) { if (k.startsWith("on")) e[k] = props[k]; else if (k in e && k !== "list") e[k] = props[k]; else e.setAttribute(k, props[k]) } e.append(...kids.filter(x => x != null && x !== false)); return e }
@@ -57,7 +74,7 @@
 
   /* photos */
   function shrink(f) { return new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(f); img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = el("canvas", { width: img.width * k, height: img.height * k }); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(), "image/jpeg", .85) }; img.onerror = no; img.src = u }) }
-  const src = id => id.startsWith("blob:") ? id : "/_blob/" + id;
+  const src = id => id.startsWith("blob:") || id.startsWith("photos/") ? id : "/_blob/" + id;
   $("photoFile").onchange = async e => {
     const f = e.target.files[0], i = slot; e.target.value = ""; if (!f) return;
     try { const b = await shrink(f); if (assets) { toast("Adding your photo..."); S.photos[i].id = (await assets.upload(b)).id; save() } else { S.photos[i].id = URL.createObjectURL(b); toast("Photo added for this visit only.") } render(); toast("Photo added.") }
@@ -105,7 +122,7 @@
     const [d, a, u] = await Promise.all([c.use("db"), c.use("assets"), c.use("user")]);
     assets = a; const edit = u ? await u.canEdit() : false;
     canEdit = !!edit; if (!edit) editing = false;
-    if (d) { db = d; db.doc("gift/main").onSnapshot(s => { if (s.exists && !dirty) { S = { ...structuredClone(DEF), ...structuredClone(s.data()) }; loadSong(); const a = document.activeElement; if (!editing || !a || !/INPUT|TEXTAREA/.test(a.tagName)) if (openAt < 0) render() } }, () => toast("Couldn't load the saved gift. Reopen the page.")) }
+    if (d) { db = d; db.doc("gift/main").onSnapshot(s => { if (s.exists && !dirty) { const saved = structuredClone(s.data()); S = { ...structuredClone(DEF), ...saved, photos: withDefaultPhotos(saved) }; loadSong(); const a = document.activeElement; if (!editing || !a || !/INPUT|TEXTAREA/.test(a.tagName)) if (openAt < 0) render() } }, () => toast("Couldn't load the saved gift. Reopen the page.")) }
     ready = true; render()
   })();
 })();

@@ -95,7 +95,7 @@
     if (tab === "letters") kids = [el("div", { className: "center" }, el("h2", { textContent: "My letters for you :>" }), el("p", { className: "sub", textContent: editing ? "tap one to rewrite it" : "tap mo yung heart, tapos lakasan mo yung sound mo hehe" })),
     ...S.letters.map((L, i) => el("button", { className: "env", onclick: () => openLetter(i) }, el("span", { className: "seal", textContent: "♥" }), el("span", { className: "t", textContent: L.t }))),
     editing && S.letters.length < 10 && el("button", { className: "soft", textContent: "Add a letter", onclick: () => { S.letters.push({ t: "A new letter", b: "" }); save(); render(); openLetter(S.letters.length - 1) } })];
-    if (tab === "photos") kids = [el("div", { className: "center" }, el("h2", { textContent: "Us, U and me, Me & U :>" }), el("p", { className: "sub", textContent: editing ? "tap a frame to add a photo" : "tap a photo to see it bigger" })),
+    if (tab === "photos") kids = [el("div", { className: "center" }, el("h2", { textContent: "Us, U and me, Me & U :>" }), el("p", { className: "sub", textContent: editing ? "tap a frame to add a photo" : "tap mo yung photo, there's a note :>" })),
     el("div", { className: "grid" }, ...S.photos.map((p, i) => el("div", { className: "pol" },
       el("button", { "aria-label": "Photo " + (i + 1), onclick: () => { if (editing) { slot = i; $("photoFile").click() } else if (p.id) openPhoto(i) } },
         p.id ? el("img", { src: src(p.id), alt: p.c || "Our photo" }) : (editing ? "+ Add photo" : "♥")),

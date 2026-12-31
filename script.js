@@ -20,7 +20,7 @@
       { id: "photos/eighth-photo.webp", c: "" },
       { id: "photos/ninth-photo.webp", c: "" },
       { id: "photos/tenth-photo.webp", c: "" }
-    ], song: null
+    ]
   };
   function withDefaultPhotos(saved) {
     const list = Array.isArray(saved && saved.photos) ? saved.photos : [];
@@ -28,7 +28,7 @@
     list.slice(DEF.photos.length).forEach(p => { if (p && p.id) merged.push({ id: p.id, c: p.c || "" }) });
     return merged;
   }
-  let S = structuredClone(DEF), db = null, assets = null, canEdit = true, editing = false, tab = "home", slot = 0, songUrl = "", loadedVer = "", ready = false, openAt = -1;
+  let S = structuredClone(DEF), db = null, assets = null, canEdit = true, editing = false, tab = "home", slot = 0, ready = false, openAt = -1;
   const $ = id => document.getElementById(id);
   function el(tag, props, ...kids) { const e = document.createElement(tag); for (const k in props || {}) { if (k.startsWith("on")) e[k] = props[k]; else if (k in e && k !== "list") e[k] = props[k]; else e.setAttribute(k, props[k]) } e.append(...kids.filter(x => x != null && x !== false)); return e }
   let tt; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 4200) }
@@ -38,7 +38,7 @@
   function save() { if (!db) { if (ready) toast("Preview only: changes here aren't saved."); return } dirty = true; clearTimeout(timer); timer = setTimeout(flush, 600) }
   function flush() { clearTimeout(timer); const body = structuredClone(S); chain = chain.then(() => db.doc("gift/main").set(body)).then(() => { dirty = false }).catch(() => toast("Couldn't save. Check your connection and try again.")); return chain }
 
-  /* music: letter songs, your song, or a built-in music box tune */
+  /* music: letter songs, with a built-in music box tune as fallback */
   const audio = new Audio(); audio.loop = true; let ac, boxTimer, playing = false, nodes = [];
   const LETTER_SONGS = ["songs/LeeHi - ONLY (Lyrics).mp3", "songs/Taylor Swift- Dress.mp3", "songs/oChampagne Coast.mp3"];
   function letterSong(i) { if (i === 0) return LETTER_SONGS[0]; if (i === 1) return LETTER_SONGS[1]; if (i === S.letters.length - 1) return LETTER_SONGS[2]; }
@@ -49,31 +49,8 @@
     const step = () => { const n = TUNE[i % TUNE.length]; if (n) note(n, 1.3, .16); if (i % 8 === 0) note([48, 50, 45, 43][(i / 8) % 4], 2.6, .14); i++ }; step(); boxTimer = setInterval(step, 330)
   }
   function startAudio(url, restart) { if (audio.src !== new URL(url, location.href).href) audio.src = url; else if (restart) audio.currentTime = 0; audio.play().catch(() => { playing = false; toast("Tap Play song to start the music."); }) }
-  function play(track, restart = true) { stop(); playing = true; if (track) startAudio(track, restart); else if (songUrl) startAudio(songUrl, restart); else if (S.song) { playing = false; toast("Your song is still loading. Tap Play song in a moment.") } else box() }
+  function play(track, restart = true) { stop(); playing = true; if (track) startAudio(track, restart); else box() }
   function stop() { playing = false; audio.pause(); clearInterval(boxTimer); nodes.forEach(o => { try { o.stop() } catch (e) { } }); nodes = [] }
-  async function loadSong() {
-    const s = S.song; if (!db || !s || s.ver === loadedVer) return; loadedVer = s.ver;
-    try {
-      const parts = await Promise.all(Array.from({ length: s.n }, (_, i) => db.doc("song/" + s.ver + "-" + i).get()));
-      const bin = atob(parts.map(p => p.data().d).join("")), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u[i] = bin.charCodeAt(i);
-      songUrl = URL.createObjectURL(new Blob([u], { type: s.type })); audio.src = songUrl
-    } catch (e) { loadedVer = ""; toast("The song didn't load. Reopen the page to retry.") }
-  }
-  $("songFile").onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    if (f.size > 8 * 1024 * 1024) return toast("That file is over 8 MB. Pick a smaller MP3.");
-    stop(); songUrl = URL.createObjectURL(f); audio.src = songUrl;
-    if (!db) { S.song = { name: f.name, ver: "local", n: 0, type: f.type }; render(); return toast("Song added for this visit only.") }
-    toast("Saving your song. Keep this page open.");
-    try {
-      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(f) });
-      const ver = "v" + Date.now(), size = 200000, n = Math.ceil(data.length / size), old = S.song;
-      for (let i = 0; i < n; i++)await db.doc("song/" + ver + "-" + i).set({ d: data.slice(i * size, (i + 1) * size) });
-      S.song = { name: f.name.slice(0, 80), ver, n, type: f.type || "audio/mpeg" }; loadedVer = ver; await flush();
-      if (old) for (let i = 0; i < old.n; i++)db.doc("song/" + old.ver + "-" + i).delete().catch(() => { });
-      render(); toast("Song saved.")
-    } catch (err) { toast("The song didn't save. Try a smaller MP3.") }
-  };
 
   /* photos */
   function shrink(f) { return new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(f); img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = el("canvas", { width: img.width * k, height: img.height * k }); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(), "image/jpeg", .85) }; img.onerror = no; img.src = u }) }
@@ -112,11 +89,8 @@
         p.id ? el("img", { src: src(p.id), alt: p.c || "Our photo" }) : (editing ? "+ Add photo" : "♥")),
       editing ? el("input", { id: "c" + i, value: p.c, placeholder: "caption", "aria-label": "Caption " + (i + 1), oninput: e => { p.c = e.target.value.slice(0, 60); save() } }) : el("p", { textContent: p.c || "memory " + (i + 1) })))),
     editing && S.photos.length < 16 && el("div", { className: "row" }, el("button", { className: "soft", textContent: "Add two more frames", onclick: () => { S.photos.push({ id: "", c: "" }, { id: "", c: "" }); save(); render() } }))];
-    if (tab === "song") kids = [el("div", { className: "center" }, el("h2", { textContent: "Our song" }), el("p", { className: "sub", textContent: S.song ? S.song.name : "a little music box tune" }),
-      el("div", { className: "row" }, el("button", { className: "btn", textContent: playing ? "Pause song" : "Play song", onclick: () => { playing ? stop() : play(undefined, false); render() } }), editing && el("button", { className: "soft", textContent: "Choose an MP3", onclick: () => $("songFile").click() })),
-      el("p", { textContent: editing ? "Pick an MP3 or M4A from your phone, up to 8 MB. It plays each time a letter is opened." : "It plays each time you open a letter." }))];
     app.replaceChildren(...kids.filter(Boolean));
-    $("nav").replaceChildren(...[["home", "Midnight"], ["letters", "Letters"], ["photos", "Photos"], ["song", "Song"]].map(([k, n]) => el("button", { textContent: n, "aria-current": tab === k ? "page" : "false", onclick: () => go(k) })))
+    $("nav").replaceChildren(...[["home", "Midnight"], ["letters", "Letters"], ["photos", "Photos"]].map(([k, n]) => el("button", { textContent: n, "aria-current": tab === k ? "page" : "false", onclick: () => go(k) })))
   }
   function go(k) { tab = k; render(); scrollTo(0, 0) }
   render();
@@ -125,7 +99,7 @@
     const [d, a, u] = await Promise.all([c.use("db"), c.use("assets"), c.use("user")]);
     assets = a; const edit = u ? await u.canEdit() : false;
     canEdit = !!edit; if (!edit) editing = false;
-    if (d) { db = d; db.doc("gift/main").onSnapshot(s => { if (s.exists && !dirty) { const saved = structuredClone(s.data()); S = { ...structuredClone(DEF), ...saved, photos: withDefaultPhotos(saved) }; loadSong(); const a = document.activeElement; if (!editing || !a || !/INPUT|TEXTAREA/.test(a.tagName)) if (openAt < 0) render() } }, () => toast("Couldn't load the saved gift. Reopen the page.")) }
+    if (d) { db = d; db.doc("gift/main").onSnapshot(s => { if (s.exists && !dirty) { const saved = structuredClone(s.data()); S = { ...structuredClone(DEF), ...saved, photos: withDefaultPhotos(saved) }; const a = document.activeElement; if (!editing || !a || !/INPUT|TEXTAREA/.test(a.tagName)) if (openAt < 0) render() } }, () => toast("Couldn't load the saved gift. Reopen the page.")) }
     ready = true; render()
   })();
 })();

@@ -1,8 +1,11 @@
 (() => {
   const DEF = {
-    title: "Happy New Year, Hyun", sub: "a few things I saved for midnight",
+    title: "Happy New Year, Hyun", sub: "a few things I made for you for 2027",
     letters: [
-      { t: "Open me first", b: "Hi, favorite person.\n\nBefore the fireworks get all the attention, I wanted some of yours. You made this year softer, louder and a lot more fun.\n\nLove,\nme" },
+      {
+        t: "Open me first",
+        b: "Hi, my favorite person.\n\nHappy, happy New Year!!\nAs we welcome another year. I hope this coming year brings you lots of happiness, good health, and everything your heart wishes for. I hope I still get to be part of your days and make more happy memories with you this year. More moments, late-night talks, gaming sesh, hang outss, gala heheh. Stay safe always and foreverrr, you better take care of yourself kasi bawal ka mawala sa 2027 ku 🫶"
+      },
       { t: "When the clock strikes twelve", b: "10, 9, 8...\n\nThis is your official notice: you owe me one midnight kiss. Late payments collect interest, payable in more kisses." },
       { t: "My 2027 wishes for us", b: "More slow mornings.\nMore silly photos.\nMore food we argue about and then both love.\nMore you, please." },
       { t: "Open when you miss me", b: "I'm probably missing you too.\n\nPlay the song, look at our pictures, then message me the word \"pickle\" so I know." }],

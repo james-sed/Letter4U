@@ -4,7 +4,7 @@
     letters: [
       {
         t: "Open me first",
-        b: "Hi, my favorite person.\n\nHappy, happy New Year!!\nAs we welcome another year. I hope this coming year brings you lots of happiness, good health, and everything your heart wishes for. I hope I still get to be part of your days and make more happy memories with you this year. More moments, late-night talks, gaming sesh, hang outss, gala heheh. Stay safe always and foreverrr, you better take care of yourself kasi bawal ka mawala sa 2027 ku 🫶"
+        b: "Hi, my favorite person.\n\nHappy, happy New Year!!\nAs we welcome another year. I hope this coming year brings you lots of happiness, good health, and everything your heart wishes for. I hope I still get to be part of your days and make more happy memories with you this year. More moments, late-night talks, gaming sesh, hang outss, gala heheh. Stay safe always and foreverrr, you better take care of yourself kasi bawal ka mawala sa 2027 ku 🫶 gumawa ako sarili ko website para maangas hehehehe"
       },
       { t: "When the clock strikes twelve", b: "10, 9, 8...\n\nThis is your official notice: you owe me one midnight kiss. Late payments collect interest, payable in more kisses." },
       { t: "My 2027 wishes for us", b: "More slow mornings.\nMore silly photos.\nMore food we argue about and then both love.\nMore you, please." },

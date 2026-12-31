@@ -38,15 +38,18 @@
   function save() { if (!db) { if (ready) toast("Preview only: changes here aren't saved."); return } dirty = true; clearTimeout(timer); timer = setTimeout(flush, 600) }
   function flush() { clearTimeout(timer); const body = structuredClone(S); chain = chain.then(() => db.doc("gift/main").set(body)).then(() => { dirty = false }).catch(() => toast("Couldn't save. Check your connection and try again.")); return chain }
 
-  /* music: your song, or a built-in music box tune */
+  /* music: letter songs, your song, or a built-in music box tune */
   const audio = new Audio(); audio.loop = true; let ac, boxTimer, playing = false, nodes = [];
+  const LETTER_SONGS = ["songs/LeeHi - ONLY (Lyrics).mp3", "songs/Taylor Swift- Dress.mp3", "songs/oChampagne Coast.mp3"];
+  function letterSong(i) { if (i === 0) return LETTER_SONGS[0]; if (i === 1) return LETTER_SONGS[1]; if (i === S.letters.length - 1) return LETTER_SONGS[2]; }
   const TUNE = [72, 76, 79, 83, 81, 79, 76, 0, 74, 77, 81, 84, 83, 81, 79, 0, 76, 79, 84, 88, 86, 84, 81, 79, 77, 76, 74, 79, 72, 0, 0, 0];
   function box() {
     let i = 0; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
     const note = (n, d, v) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = "triangle"; o.frequency.value = 440 * 2 ** ((n - 69) / 12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); nodes.push(o); if (nodes.length > 20) nodes.shift() };
     const step = () => { const n = TUNE[i % TUNE.length]; if (n) note(n, 1.3, .16); if (i % 8 === 0) note([48, 50, 45, 43][(i / 8) % 4], 2.6, .14); i++ }; step(); boxTimer = setInterval(step, 330)
   }
-  function play() { stop(); playing = true; if (songUrl) { audio.currentTime = 0; audio.play().catch(() => { playing = false; toast("Tap Play song to start the music."); }) } else if (S.song) { playing = false; toast("Your song is still loading. Tap Play song in a moment.") } else box() }
+  function startAudio(url) { if (audio.src !== new URL(url, location.href).href) audio.src = url; else audio.currentTime = 0; audio.play().catch(() => { playing = false; toast("Tap Play song to start the music."); }) }
+  function play(track) { stop(); playing = true; if (track) startAudio(track); else if (songUrl) startAudio(songUrl); else if (S.song) { playing = false; toast("Your song is still loading. Tap Play song in a moment.") } else box() }
   function stop() { playing = false; audio.pause(); clearInterval(boxTimer); nodes.forEach(o => { try { o.stop() } catch (e) { } }); nodes = [] }
   async function loadSong() {
     const s = S.song; if (!db || !s || s.ver === loadedVer) return; loadedVer = s.ver;
@@ -85,11 +88,11 @@
   function burst() { for (let i = 0; i < 18; i++) { const s = el("span", { className: "spark", textContent: ["♥", "✦", "♥", "✧"][i % 4] }); const a = i / 18 * 6.283; s.style.cssText = `left:50%;top:38%;color:var(${i % 2 ? "--gold" : "--pink"});--x:${Math.cos(a) * 170}px;--y:${Math.sin(a) * 220}px`; document.body.append(s); setTimeout(() => s.remove(), 1300) } }
   function field(label, value, on, area) { const id = "f" + label.replace(/\W/g, ""); return el("div", {}, el("label", { htmlFor: id, textContent: label }), el(area ? "textarea" : "input", { id, value, rows: area ? 9 : undefined, oninput: e => { on(e.target.value); save() } })) }
   function openLetter(i) {
-    openAt = i; const L = S.letters[i], sh = $("sheet"); const close = () => { sh.hidden = true; openAt = -1; stop(); render() };
+    openAt = i; const L = S.letters[i], sh = $("sheet"), track = letterSong(i); const close = () => { sh.hidden = true; openAt = -1; stop(); render() };
     const paper = editing ? el("div", {}, el("h2", { textContent: "Edit letter" }), field("Envelope title", L.t, v => L.t = v.slice(0, 60)), field("Letter", L.b, v => L.b = v.slice(0, 4000), true),
       el("div", { className: "row" }, el("button", { className: "btn", textContent: "Done", onclick: close }), S.letters.length > 1 && el("button", { className: "soft", textContent: "Delete letter", onclick: e => { if (e.target.dataset.sure) { S.letters.splice(i, 1); save(); close() } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to delete" } } })))
-      : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(); e.target.textContent = "Pause song" } } })));
-    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(); burst() }
+      : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track); e.target.textContent = "Pause song" } } })));
+    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(track); burst() }
   }
   const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
   function render() {

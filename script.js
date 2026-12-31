@@ -72,19 +72,13 @@
     sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(); burst() }
   }
   const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
-  const clock = el("div", { className: "clock" });
-  function tick() {
-    const ms = new Date(2027, 0, 1) - Date.now(); if (ms <= 0) { clock.replaceChildren(el("div", {}, el("b", { textContent: "It's 2027!" }), "Kiss me")); return }
-    const t = Math.floor(ms / 1000); clock.replaceChildren(...[[Math.floor(t / 3600), "hours"], [Math.floor(t / 60) % 60, "minutes"], [t % 60, "seconds"]].map(([v, n]) => el("div", {}, el("b", { textContent: String(v).padStart(2, "0") }), n)))
-  }
-  let was = Date.now() < new Date(2027, 0, 1); setInterval(() => { tick(); if (was && Date.now() >= new Date(2027, 0, 1)) { was = false; burst() } }, 1000);
   function render() {
     const app = $("app"); let kids = [];
     if (tab === "home") {
       const h = el("div", {}); h.innerHTML = HEART; kids = [el("div", { className: "center" }, h,
         editing ? field("Big title", S.title, v => S.title = v.slice(0, 80)) : el("h1", { textContent: S.title }),
         editing ? field("Little line", S.sub, v => S.sub = v.slice(0, 100)) : el("p", { className: "sub", textContent: S.sub }),
-        clock, el("button", { className: "btn", textContent: "Open your letters", onclick: () => go("letters") }))]
+        el("button", { className: "btn", textContent: "Open your letters", onclick: () => go("letters") }))]
     }
     if (tab === "letters") kids = [el("div", { className: "center" }, el("h2", { textContent: "Your letters" }), el("p", { className: "sub", textContent: editing ? "tap one to rewrite it" : "tap a heart, turn your sound on" })),
     ...S.letters.map((L, i) => el("button", { className: "env", onclick: () => openLetter(i) }, el("span", { className: "seal", textContent: "♥" }), el("span", { className: "t", textContent: L.t }))),
@@ -103,7 +97,7 @@
     $("nav").replaceChildren(...[["home", "Midnight"], ["letters", "Letters"], ["photos", "Photos"], ["song", "Song"]].map(([k, n]) => el("button", { textContent: n, "aria-current": tab === k ? "page" : "false", onclick: () => go(k) })))
   }
   function go(k) { tab = k; render(); scrollTo(0, 0) }
-  tick(); render();
+  render();
   (async () => {
     const c = window.claude; if (!c) { ready = true; return }
     const [d, a, u] = await Promise.all([c.use("db"), c.use("assets"), c.use("user")]);

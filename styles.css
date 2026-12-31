@@ -174,27 +174,6 @@ label {
   }
 }
 
-.clock {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin: 22px 0;
-  font-variant-numeric: tabular-nums
-}
-
-.clock div {
-  background: rgba(255, 255, 255, .1);
-  border-radius: 16px;
-  min-width: 74px;
-  padding: 10px 6px
-}
-
-.clock b {
-  display: block;
-  font: 600 2rem var(--display);
-  color: var(--gold)
-}
-
 .env {
   position: relative;
   display: block;

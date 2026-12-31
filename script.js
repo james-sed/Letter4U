@@ -33,11 +33,9 @@
   function el(tag, props, ...kids) { const e = document.createElement(tag); for (const k in props || {}) { if (k.startsWith("on")) e[k] = props[k]; else if (k in e && k !== "list") e[k] = props[k]; else e.setAttribute(k, props[k]) } e.append(...kids.filter(x => x != null && x !== false)); return e }
   let tt; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 4200) }
 
-  /* progress: letters opened, photos opened, gift opened */
-  const PROGRESS_KEY = "letters4u:progress";
+  /* progress: letters opened, photos opened, gift opened (in memory only, so a refresh starts fresh) */
   let seenLetters = new Set(), seenPhotos = new Set(), giftOpened = false;
-  try { const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null"); if (p) { seenLetters = new Set(p.letters || []); seenPhotos = new Set(p.photos || []); giftOpened = !!p.gift } } catch (e) { }
-  function saveProgress() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ letters: [...seenLetters], photos: [...seenPhotos], gift: giftOpened })) } catch (e) { } }
+  try { localStorage.removeItem("letters4u:progress") } catch (e) { }
   function giftStatus() {
     const letterTotal = S.letters.length, letterDone = S.letters.filter((_, i) => seenLetters.has(i)).length;
     const photoIds = S.photos.map((p, i) => p.id ? i : -1).filter(i => i >= 0), photoDone = photoIds.filter(i => seenPhotos.has(i)).length;
@@ -83,12 +81,12 @@
     const paper = editing ? el("div", {}, el("h2", { textContent: "Edit letter" }), field("Envelope title", L.t, v => L.t = v.slice(0, 60)), field("Letter", L.b, v => L.b = v.slice(0, 4000), true),
       el("div", { className: "row" }, el("button", { className: "btn", textContent: "Done", onclick: close }), S.letters.length > 1 && el("button", { className: "soft", textContent: "Delete letter", onclick: e => { if (e.target.dataset.sure) { S.letters.splice(i, 1); save(); close() } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to delete" } } })))
       : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track, false); e.target.textContent = "Pause song" } } })));
-    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { seenLetters.add(i); saveProgress(); play(track); burst() }
+    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { seenLetters.add(i); play(track); burst() }
   }
   function openPhoto(i) {
     const p = S.photos[i], sh = $("sheet"); if (!p || !p.id) return;
     clearTimeout(photoCloseTimer);
-    seenPhotos.add(i); saveProgress();
+    seenPhotos.add(i);
     const note = p.n || "a little note about this picture...";
     sh.className = "sheet";
     sh.replaceChildren(
@@ -233,7 +231,7 @@
         toast("ENGGGKKKK open mo muna yung letters and photos hehe 💌 " + st.letterDone + "/" + st.letterTotal + " letters · " + st.photoDone + "/" + st.photoTotal + " photos");
         return;
       }
-      if (!giftOpened) { giftOpened = true; saveProgress() }
+      giftOpened = true;
       openGiftCinema();
     };
     wrap.append(stage);

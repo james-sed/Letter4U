@@ -1,6 +1,6 @@
 (() => {
   const DEF = {
-    title: "Happy New Year, my love", sub: "a few things I saved for midnight",
+    title: "Happy New Year, Hyun", sub: "a few things I saved for midnight",
     letters: [
       { t: "Open me first", b: "Hi, favorite person.\n\nBefore the fireworks get all the attention, I wanted some of yours. You made this year softer, louder and a lot more fun.\n\nLove,\nme" },
       { t: "When the clock strikes twelve", b: "10, 9, 8...\n\nThis is your official notice: you owe me one midnight kiss. Late payments collect interest, payable in more kisses." },

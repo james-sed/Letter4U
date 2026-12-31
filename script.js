@@ -64,8 +64,11 @@
   /* screens */
   function burst() { for (let i = 0; i < 18; i++) { const s = el("span", { className: "spark", textContent: ["♥", "✦", "♥", "✧"][i % 4] }); const a = i / 18 * 6.283; s.style.cssText = `left:50%;top:38%;color:var(${i % 2 ? "--gold" : "--pink"});--x:${Math.cos(a) * 170}px;--y:${Math.sin(a) * 220}px`; document.body.append(s); setTimeout(() => s.remove(), 1300) } }
   function field(label, value, on, area) { const id = "f" + label.replace(/\W/g, ""); return el("div", {}, el("label", { htmlFor: id, textContent: label }), el(area ? "textarea" : "input", { id, value, rows: area ? 9 : undefined, oninput: e => { on(e.target.value); save() } })) }
+  let photoCloseTimer;
   function openLetter(i) {
+    clearTimeout(photoCloseTimer);
     openAt = i; const L = S.letters[i], sh = $("sheet"), track = letterSong(i); const close = () => { sh.hidden = true; openAt = -1; stop(); render() };
+    sh.className = "sheet";
     const paper = editing ? el("div", {}, el("h2", { textContent: "Edit letter" }), field("Envelope title", L.t, v => L.t = v.slice(0, 60)), field("Letter", L.b, v => L.b = v.slice(0, 4000), true),
       el("div", { className: "row" }, el("button", { className: "btn", textContent: "Done", onclick: close }), S.letters.length > 1 && el("button", { className: "soft", textContent: "Delete letter", onclick: e => { if (e.target.dataset.sure) { S.letters.splice(i, 1); save(); close() } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to delete" } } })))
       : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track, false); e.target.textContent = "Pause song" } } })));
@@ -73,15 +76,26 @@
   }
   function openPhoto(i) {
     const p = S.photos[i], sh = $("sheet"); if (!p || !p.id) return;
+    clearTimeout(photoCloseTimer);
     const note = p.n || "a little note about this picture...";
+    sh.className = "sheet";
     sh.replaceChildren(
       el("div", { className: "memory" },
         el("img", { className: "big", src: src(p.id), alt: p.c || note || "Our photo" }),
         el("aside", { className: "note", "aria-label": "Note about this photo" },
           el("span", { className: "note-label", textContent: "little note" }),
           el("p", { textContent: note }))),
-      el("div", { className: "row" }, el("button", { className: "btn", textContent: "Close", onclick: () => sh.hidden = true })));
+      el("div", { className: "row" }, el("button", { className: "btn", textContent: "Close", onclick: closePhoto })));
     sh.hidden = false; sh.scrollTop = 0;
+    void sh.offsetWidth;
+    sh.classList.add("photo-view");
+  }
+  function closePhoto() {
+    const sh = $("sheet"); if (sh.hidden || sh.classList.contains("closing")) return;
+    sh.classList.add("closing");
+    clearTimeout(photoCloseTimer);
+    const wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
+    photoCloseTimer = setTimeout(() => { sh.hidden = true; sh.className = "sheet"; sh.replaceChildren(); }, wait);
   }
   const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
   function render() {

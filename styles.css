@@ -388,6 +388,99 @@ label {
   white-space: pre-wrap
 }
 
+.sheet.photo-view {
+  animation: sheetIn .3s ease-out both
+}
+
+.sheet.photo-view .big {
+  animation: photoIn .48s cubic-bezier(.2, .9, .3, 1.15) both
+}
+
+.sheet.photo-view .note {
+  animation: noteIn .42s cubic-bezier(.2, .9, .3, 1.15) .12s both
+}
+
+.sheet.photo-view.closing {
+  animation: sheetOut .28s ease-in both;
+  pointer-events: none
+}
+
+.sheet.photo-view.closing .big {
+  animation: photoOut .28s ease-in both
+}
+
+.sheet.photo-view.closing .note {
+  animation: noteOut .22s ease-in both
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0
+  }
+
+  to {
+    opacity: 1
+  }
+}
+
+@keyframes sheetOut {
+  from {
+    opacity: 1
+  }
+
+  to {
+    opacity: 0
+  }
+}
+
+@keyframes photoIn {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(.7) rotate(-8deg)
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(-1.2deg)
+  }
+}
+
+@keyframes photoOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(-1.2deg)
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(22px) scale(.78) rotate(-6deg)
+  }
+}
+
+@keyframes noteIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.8) rotate(6deg)
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(-1.2deg)
+  }
+}
+
+@keyframes noteOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(-1.2deg)
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(.85) rotate(4deg)
+  }
+}
+
 @media (max-width: 560px) {
   .big {
     border-width: 7px

@@ -184,16 +184,48 @@
   </svg>`;
   const CHOCO_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="chocoGrad" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#b3764f"/><stop offset=".55" stop-color="#6b3a24"/><stop offset="1" stop-color="#3d1b10"/></radialGradient></defs></svg>`;
   const CHOCO_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="url(#chocoGrad)"/><path d="M8 17 C13 11 22 10 28 14" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".9"/><path d="M13 25 C18 21 25 21 31 25" stroke="#ff8fb8" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="14" cy="11" r="3" fill="rgba(255,255,255,.28)"/></svg>`;
-  function giftWidget() {
-    const st = giftStatus(), opened = st.unlocked && giftOpened;
-    const wrap = el("div", { className: "gift" + (st.unlocked ? " unlocked" : " locked") + (opened ? " open" : "") });
-    const stage = el("div", { className: "gift-stage" });
+  const FINAL_NOTE = "Thank you for the memories this 2026, Hyun";
+  function addGiftArt(stage) {
     const bouquet = el("div", { className: "bouquet" }); bouquet.innerHTML = BOUQUET_SVG; stage.append(bouquet);
     stage.insertAdjacentHTML("beforeend", CHOCO_DEFS);
     [1, 2, 3, 4, 5, 6, 7, 8].forEach(n => { const c = el("span", { className: "choco c" + n }); c.innerHTML = `<span class="choco-in">${CHOCO_SVG}</span>`; stage.append(c) });
     [1, 2, 3, 4, 5].forEach(n => stage.append(el("span", { className: "sparkle s" + n, textContent: n % 2 ? "✦" : "♥" })));
-    const boxBtn = el("button", { type: "button", className: "gift-box", "aria-label": st.unlocked ? (opened ? "Gift box opened" : "Open your gift") : "Gift box locked" });
+    const boxBtn = el("button", { type: "button", className: "gift-box" });
     boxBtn.innerHTML = GIFT_BOX_SVG + '<span class="gift-lock" aria-hidden="true">🔒</span>';
+    stage.append(boxBtn);
+    return boxBtn;
+  }
+  let cinemaKeyHandler = null;
+  function closeGiftCinema() {
+    const cinema = $("giftCinema"); if (!cinema || cinema.classList.contains("closing")) return;
+    cinema.classList.add("closing");
+    if (cinemaKeyHandler) { document.removeEventListener("keydown", cinemaKeyHandler); cinemaKeyHandler = null; }
+    const wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450;
+    setTimeout(() => { cinema.remove(); document.body.classList.remove("cinema-on"); render(); }, wait);
+  }
+  function openGiftCinema() {
+    document.querySelectorAll(".gift-cinema").forEach(x => x.remove());
+    const cinema = el("div", { className: "gift-cinema", id: "giftCinema", role: "dialog", "aria-modal": "true", "aria-label": "A bouquet for you" });
+    cinema.innerHTML = `<div class="cinema-beam" aria-hidden="true"></div><div class="cinema-lamp" aria-hidden="true"></div>`;
+    const stage = el("div", { className: "gift-stage cinema-stage" });
+    const boxBtn = addGiftArt(stage);
+    boxBtn.setAttribute("aria-hidden", "true"); boxBtn.tabIndex = -1; boxBtn.style.pointerEvents = "none";
+    stage.append(el("p", { className: "gift-final", textContent: FINAL_NOTE }));
+    cinema.append(stage, el("button", { type: "button", className: "soft cinema-close", textContent: "Close", onclick: closeGiftCinema }));
+    document.body.append(cinema);
+    document.body.classList.add("cinema-on");
+    cinemaKeyHandler = e => { if (e.key === "Escape") closeGiftCinema() };
+    document.addEventListener("keydown", cinemaKeyHandler);
+    const readyWait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 5200;
+    setTimeout(() => { const btn = cinema.querySelector(".cinema-close"); if (cinema.isConnected && btn) btn.classList.add("ready") }, readyWait);
+  }
+  function giftWidget() {
+    const st = giftStatus(), opened = st.unlocked && giftOpened;
+    const wrap = el("div", { className: "gift" + (st.unlocked ? " unlocked" : " locked") + (opened ? " open" : "") });
+    const stage = el("div", { className: "gift-stage" });
+    const boxBtn = addGiftArt(stage);
+    boxBtn.setAttribute("aria-label", st.unlocked ? (opened ? "Replay your gift" : "Open your gift") : "Gift box locked");
+    if (opened) stage.append(el("p", { className: "gift-final", textContent: FINAL_NOTE }));
     boxBtn.onclick = () => {
       if (!st.unlocked) {
         boxBtn.classList.remove("shake"); void boxBtn.offsetWidth; boxBtn.classList.add("shake");
@@ -201,9 +233,10 @@
         toast("ENGGGKKKK open mo muna yung letters and photos hehe 💌 " + st.letterDone + "/" + st.letterTotal + " letters · " + st.photoDone + "/" + st.photoTotal + " photos");
         return;
       }
-      giftOpened = true; saveProgress(); render();
+      if (!giftOpened) { giftOpened = true; saveProgress() }
+      openGiftCinema();
     };
-    stage.append(boxBtn); wrap.append(stage);
+    wrap.append(stage);
     if (!st.unlocked) {
       wrap.append(el("p", { className: "gift-hint", textContent: "Open all the letters and photos to unlock your gift" }));
       wrap.append(el("p", { className: "gift-progress", textContent: "Letters " + st.letterDone + "/" + st.letterTotal + " · Photos " + st.photoDone + "/" + st.photoTotal }));

@@ -499,6 +499,452 @@ label {
   }
 }
 
+.gift {
+  margin-top: 30px;
+  text-align: center
+}
+
+.gift-stage {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  height: 176px;
+  margin: 0 auto
+}
+
+.gift.open .gift-stage {
+  height: 340px
+}
+
+.bouquet {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  width: min(78%, 240px);
+  z-index: 2;
+  opacity: 0;
+  transform: translateX(-50%) translateY(70px) scale(.35);
+  transform-origin: 50% 100%;
+  pointer-events: none
+}
+
+.gift.open .bouquet {
+  animation: bouquetRise 1s cubic-bezier(.2, .9, .3, 1.25) both
+}
+
+.bouquet-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 100%
+}
+
+.gift.open .bouquet-svg {
+  animation: bouquetSway 3.8s ease-in-out 1.15s infinite alternate
+}
+
+.flower {
+  transform-box: fill-box;
+  transform-origin: center
+}
+
+.gift.open .flower {
+  animation: bloom .75s cubic-bezier(.2, .9, .3, 1.5) both
+}
+
+.gift.open .f1 {
+  animation-delay: .55s
+}
+
+.gift.open .f2 {
+  animation-delay: .68s
+}
+
+.gift.open .f3 {
+  animation-delay: .78s
+}
+
+.gift.open .f4 {
+  animation-delay: .9s
+}
+
+.gift.open .f5 {
+  animation-delay: 1s
+}
+
+.choco {
+  position: absolute;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+  pointer-events: none;
+  --r: 0deg;
+  --d: .8s
+}
+
+.choco-in {
+  display: block;
+  width: 100%;
+  height: 100%
+}
+
+.choco-in svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35))
+}
+
+.gift.open .choco {
+  animation: chocoIn .7s var(--d) cubic-bezier(.2, .9, .3, 1.4) both
+}
+
+.gift.open .choco-in {
+  animation: chocoBob 2.6s ease-in-out var(--d) infinite alternate
+}
+
+.c1 {
+  left: 3%;
+  top: 22%;
+  width: 36px;
+  height: 36px;
+  --r: -12deg;
+  --d: .78s
+}
+
+.c2 {
+  right: 2%;
+  top: 18%;
+  width: 34px;
+  height: 34px;
+  --r: 14deg;
+  --d: .88s
+}
+
+.c3 {
+  left: 0;
+  top: 49%;
+  width: 30px;
+  height: 30px;
+  --r: 9deg;
+  --d: .98s
+}
+
+.c4 {
+  right: 1%;
+  top: 46%;
+  width: 32px;
+  height: 32px;
+  --r: -10deg;
+  --d: 1.04s
+}
+
+.c5 {
+  left: 15%;
+  top: 6%;
+  width: 29px;
+  height: 29px;
+  --r: -6deg;
+  --d: 1.08s
+}
+
+.c6 {
+  right: 14%;
+  top: 5%;
+  width: 33px;
+  height: 33px;
+  --r: 8deg;
+  --d: .84s
+}
+
+.c7 {
+  left: 23%;
+  top: 30%;
+  width: 27px;
+  height: 27px;
+  --r: 16deg;
+  --d: 1.14s
+}
+
+.c8 {
+  right: 21%;
+  top: 28%;
+  width: 30px;
+  height: 30px;
+  --r: -15deg;
+  --d: .94s
+}
+
+.sparkle {
+  position: absolute;
+  z-index: 5;
+  color: var(--gold);
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none
+}
+
+.gift.open .sparkle {
+  animation: twinkle 1.8s ease-in-out var(--d) infinite
+}
+
+.s1 {
+  left: 8%;
+  top: 58%;
+  color: var(--pink);
+  --d: .9s
+}
+
+.s2 {
+  right: 9%;
+  top: 56%;
+  --d: 1.2s
+}
+
+.s3 {
+  left: 30%;
+  top: 2%;
+  font-size: 14px;
+  --d: 1.5s
+}
+
+.s4 {
+  right: 28%;
+  top: 1%;
+  font-size: 13px;
+  color: var(--pink);
+  --d: 1.05s
+}
+
+.s5 {
+  left: 48%;
+  top: 12%;
+  font-size: 12px;
+  --d: 1.35s
+}
+
+.gift-box {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 3;
+  width: 168px;
+  height: 140px;
+  padding: 0;
+  line-height: 0;
+  border-radius: 16px;
+  transform: translateX(-50%);
+  background: none;
+  -webkit-tap-highlight-color: transparent
+}
+
+.gift-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .35))
+}
+
+.gift.locked .gift-box svg {
+  filter: grayscale(.4) brightness(.72) drop-shadow(0 10px 16px rgba(0, 0, 0, .35))
+}
+
+.gift.unlocked:not(.open) .gift-box {
+  animation: giftReady 1.8s ease-in-out infinite
+}
+
+.gift-box.shake {
+  animation: giftShake .55s ease-in-out
+}
+
+.gift-lock {
+  position: absolute;
+  left: 50%;
+  top: 64%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(27, 8, 40, .72);
+  border: 2px solid rgba(255, 209, 102, .65);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .35);
+  font-size: 23px;
+  line-height: 1;
+  pointer-events: none
+}
+
+.gift.unlocked .gift-lock {
+  display: none
+}
+
+.gift-lid {
+  transform-box: fill-box;
+  transform-origin: 12% 100%
+}
+
+.gift.open .gift-lid {
+  animation: lidOpen .85s .1s cubic-bezier(.2, .9, .3, 1.15) both
+}
+
+.gift-hint {
+  margin: 10px 0 2px;
+  font-weight: 800;
+  font-size: .95rem;
+  line-height: 1.35;
+  color: var(--pink)
+}
+
+.gift.locked .gift-hint {
+  padding: 0 12px;
+  color: #d7a9d0;
+  font-weight: 700;
+  font-size: .88rem
+}
+
+.gift.unlocked:not(.open) .gift-hint {
+  color: var(--gold)
+}
+
+.gift-progress {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--gold)
+}
+
+@keyframes giftReady {
+
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1)
+  }
+
+  50% {
+    transform: translateX(-50%) scale(1.06)
+  }
+}
+
+@keyframes giftShake {
+
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0)
+  }
+
+  20% {
+    transform: translateX(-50%) rotate(-5deg)
+  }
+
+  40% {
+    transform: translateX(-50%) rotate(5deg)
+  }
+
+  60% {
+    transform: translateX(-50%) rotate(-4deg)
+  }
+
+  80% {
+    transform: translateX(-50%) rotate(4deg)
+  }
+}
+
+@keyframes lidOpen {
+  0% {
+    transform: translate(0, 0) rotate(0)
+  }
+
+  55% {
+    transform: translate(-12px, -48px) rotate(-14deg)
+  }
+
+  100% {
+    transform: translate(-42px, -60px) rotate(-32deg)
+  }
+}
+
+@keyframes bouquetRise {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(85px) scale(.3) rotate(-8deg)
+  }
+
+  55% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-8px) scale(1.04) rotate(2deg)
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1) rotate(0)
+  }
+}
+
+@keyframes bouquetSway {
+  from {
+    transform: rotate(-1.6deg)
+  }
+
+  to {
+    transform: rotate(1.8deg)
+  }
+}
+
+@keyframes bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-55deg)
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0)
+  }
+}
+
+@keyframes chocoIn {
+  0% {
+    opacity: 0;
+    transform: translateY(50px) scale(0) rotate(0)
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(var(--r))
+  }
+}
+
+@keyframes chocoBob {
+  from {
+    transform: translateY(0) rotate(-5deg)
+  }
+
+  to {
+    transform: translateY(-7px) rotate(6deg)
+  }
+}
+
+@keyframes twinkle {
+
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(.5) rotate(0)
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(20deg)
+  }
+}
+
 nav {
   position: fixed;
   left: 0;
@@ -565,5 +1011,18 @@ nav button[aria-current=page] {
 
   .spark {
     display: none
+  }
+
+  .gift.open .bouquet {
+    opacity: 1;
+    transform: translateX(-50%)
+  }
+
+  .gift.open .choco {
+    opacity: 1
+  }
+
+  .gift.open .gift-lid {
+    transform: translate(-42px, -60px) rotate(-32deg)
   }
 }

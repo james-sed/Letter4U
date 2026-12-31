@@ -33,6 +33,17 @@
   function el(tag, props, ...kids) { const e = document.createElement(tag); for (const k in props || {}) { if (k.startsWith("on")) e[k] = props[k]; else if (k in e && k !== "list") e[k] = props[k]; else e.setAttribute(k, props[k]) } e.append(...kids.filter(x => x != null && x !== false)); return e }
   let tt; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 4200) }
 
+  /* progress: letters opened, photos opened, gift opened */
+  const PROGRESS_KEY = "letters4u:progress";
+  let seenLetters = new Set(), seenPhotos = new Set(), giftOpened = false;
+  try { const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "null"); if (p) { seenLetters = new Set(p.letters || []); seenPhotos = new Set(p.photos || []); giftOpened = !!p.gift } } catch (e) { }
+  function saveProgress() { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ letters: [...seenLetters], photos: [...seenPhotos], gift: giftOpened })) } catch (e) { } }
+  function giftStatus() {
+    const letterTotal = S.letters.length, letterDone = S.letters.filter((_, i) => seenLetters.has(i)).length;
+    const photoIds = S.photos.map((p, i) => p.id ? i : -1).filter(i => i >= 0), photoDone = photoIds.filter(i => seenPhotos.has(i)).length;
+    return { letterTotal, letterDone, photoTotal: photoIds.length, photoDone, unlocked: letterTotal > 0 && letterDone === letterTotal && photoIds.length > 0 && photoDone === photoIds.length };
+  }
+
   /* saving */
   let timer, chain = Promise.resolve(), dirty = false;
   function save() { if (!db) { if (ready) toast("Preview only: changes here aren't saved."); return } dirty = true; clearTimeout(timer); timer = setTimeout(flush, 600) }
@@ -72,11 +83,12 @@
     const paper = editing ? el("div", {}, el("h2", { textContent: "Edit letter" }), field("Envelope title", L.t, v => L.t = v.slice(0, 60)), field("Letter", L.b, v => L.b = v.slice(0, 4000), true),
       el("div", { className: "row" }, el("button", { className: "btn", textContent: "Done", onclick: close }), S.letters.length > 1 && el("button", { className: "soft", textContent: "Delete letter", onclick: e => { if (e.target.dataset.sure) { S.letters.splice(i, 1); save(); close() } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to delete" } } })))
       : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track, false); e.target.textContent = "Pause song" } } })));
-    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(track); burst() }
+    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { seenLetters.add(i); saveProgress(); play(track); burst() }
   }
   function openPhoto(i) {
     const p = S.photos[i], sh = $("sheet"); if (!p || !p.id) return;
     clearTimeout(photoCloseTimer);
+    seenPhotos.add(i); saveProgress();
     const note = p.n || "a little note about this picture...";
     sh.className = "sheet";
     sh.replaceChildren(
@@ -97,6 +109,108 @@
     const wait = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300;
     photoCloseTimer = setTimeout(() => { sh.hidden = true; sh.className = "sheet"; sh.replaceChildren(); }, wait);
   }
+  const GIFT_BOX_SVG = `<svg viewBox="0 0 180 150" aria-hidden="true">
+    <defs>
+      <linearGradient id="giftBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c8a"/><stop offset="1" stop-color="#c81e4c"/></linearGradient>
+      <linearGradient id="giftLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7aa3"/><stop offset="1" stop-color="#e8315f"/></linearGradient>
+      <linearGradient id="giftGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe39b"/><stop offset="1" stop-color="#f2b93b"/></linearGradient>
+    </defs>
+    <ellipse cx="90" cy="141" rx="60" ry="7" fill="rgba(0,0,0,.3)"/>
+    <g class="gift-body">
+      <rect x="34" y="72" width="112" height="64" rx="8" fill="url(#giftBody)"/>
+      <rect x="82" y="72" width="16" height="64" fill="url(#giftGold)"/>
+      <rect x="34" y="96" width="112" height="11" fill="url(#giftGold)"/>
+      <rect x="42" y="78" width="7" height="52" rx="3.5" fill="rgba(255,255,255,.18)"/>
+    </g>
+    <g class="gift-lid">
+      <rect x="24" y="44" width="132" height="28" rx="9" fill="url(#giftLid)"/>
+      <rect x="82" y="44" width="16" height="28" fill="url(#giftGold)"/>
+      <path d="M90 44 C74 20 48 22 52 38 C55 49 76 47 90 44 Z" fill="url(#giftGold)"/>
+      <path d="M90 44 C106 20 132 22 128 38 C125 49 104 47 90 44 Z" fill="url(#giftGold)"/>
+      <path d="M84 46 L71 61 M96 46 L109 61" stroke="#f2b93b" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <circle cx="90" cy="44" r="7" fill="#f2b93b"/>
+    </g>
+  </svg>`;
+  const BOUQUET_SVG = `<svg class="bouquet-svg" viewBox="0 0 220 250" aria-hidden="true">
+    <defs>
+      <linearGradient id="wrapGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3cd"/><stop offset="1" stop-color="#e8315f"/></linearGradient>
+      <linearGradient id="wrapGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe39b"/><stop offset="1" stop-color="#f2b93b"/></linearGradient>
+      <linearGradient id="leafGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd193"/><stop offset="1" stop-color="#3f7d57"/></linearGradient>
+    </defs>
+    <g fill="none" stroke="#4c8a5f" stroke-width="4" stroke-linecap="round">
+      <path d="M110 226 C108 190 108 120 110 62"/>
+      <path d="M110 226 C102 185 82 140 66 98"/>
+      <path d="M110 226 C120 185 140 140 154 98"/>
+      <path d="M110 226 C108 195 96 165 86 140"/>
+      <path d="M110 226 C114 195 128 165 138 138"/>
+    </g>
+    <g fill="url(#leafGrad)">
+      <ellipse cx="80" cy="118" rx="8" ry="20" transform="rotate(-38 80 118)"/>
+      <ellipse cx="142" cy="118" rx="8" ry="20" transform="rotate(38 142 118)"/>
+      <ellipse cx="68" cy="140" rx="6" ry="16" transform="rotate(-62 68 140)"/>
+      <ellipse cx="154" cy="138" rx="6" ry="16" transform="rotate(62 154 138)"/>
+      <ellipse cx="96" cy="80" rx="6" ry="15" transform="rotate(-30 96 80)"/>
+      <ellipse cx="126" cy="80" rx="6" ry="15" transform="rotate(30 126 80)"/>
+    </g>
+    <path d="M46 122 L174 122 L122 240 Q110 246 98 240 Z" fill="#ffd3e1"/>
+    <path d="M46 122 L110 150 L98 240 Q92 237 88 228 Z" fill="url(#wrapGrad)"/>
+    <path d="M174 122 L110 150 L122 240 Q128 237 132 228 Z" fill="#e8315f"/>
+    <path d="M46 122 L110 150 L174 122 Z" fill="#fff6f9" opacity=".35"/>
+    <path d="M96 206 Q110 214 124 206 L126 216 Q110 224 94 216 Z" fill="url(#wrapGold)"/>
+    <path d="M110 210 C98 200 86 206 92 214 C96 219 104 215 110 210 Z" fill="url(#wrapGold)"/>
+    <path d="M110 210 C122 200 134 206 128 214 C124 219 116 215 110 210 Z" fill="url(#wrapGold)"/>
+    <circle cx="110" cy="210" r="4" fill="#f2b93b"/>
+    <g transform="translate(84 136)"><g class="flower f4">
+      <ellipse cx="0" cy="-10" rx="6" ry="10" fill="#fff6f9"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#fff6f9" transform="rotate(60)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#fff6f9" transform="rotate(120)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#fff6f9" transform="rotate(180)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#fff6f9" transform="rotate(240)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#fff6f9" transform="rotate(300)"/>
+      <circle r="6" fill="#ff8fb8"/>
+    </g></g>
+    <g transform="translate(138 138)"><g class="flower f5">
+      <ellipse cx="0" cy="-10" rx="6" ry="10" fill="#ff9f80"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#ff9f80" transform="rotate(60)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#ff9f80" transform="rotate(120)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#ff9f80" transform="rotate(180)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#ff9f80" transform="rotate(240)"/><ellipse cx="0" cy="-10" rx="6" ry="10" fill="#ff9f80" transform="rotate(300)"/>
+      <circle r="6" fill="#ffe39b"/>
+    </g></g>
+    <g transform="translate(66 96)"><g class="flower f2">
+      <ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffe39b"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffd166" transform="rotate(45)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffe39b" transform="rotate(90)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffd166" transform="rotate(135)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffe39b" transform="rotate(180)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffd166" transform="rotate(225)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffe39b" transform="rotate(270)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#ffd166" transform="rotate(315)"/>
+      <circle r="6.5" fill="#e8315f"/><circle r="2.5" fill="#ffd166" opacity=".8"/>
+    </g></g>
+    <g transform="translate(154 96)"><g class="flower f3">
+      <ellipse cx="0" cy="-13" rx="6" ry="11" fill="#d9a7ff"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#e7c6ff" transform="rotate(60)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#d9a7ff" transform="rotate(120)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#e7c6ff" transform="rotate(180)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#d9a7ff" transform="rotate(240)"/><ellipse cx="0" cy="-13" rx="6" ry="11" fill="#e7c6ff" transform="rotate(300)"/>
+      <circle r="6.5" fill="#ffd166"/>
+    </g></g>
+    <g transform="translate(110 58)"><g class="flower f1">
+      <ellipse cx="0" cy="-15" rx="9" ry="13" fill="#ff8fb8"/><ellipse cx="0" cy="-15" rx="9" ry="13" fill="#ff8fb8" transform="rotate(60)"/><ellipse cx="0" cy="-15" rx="9" ry="13" fill="#ff8fb8" transform="rotate(120)"/><ellipse cx="0" cy="-15" rx="9" ry="13" fill="#ff8fb8" transform="rotate(180)"/><ellipse cx="0" cy="-15" rx="9" ry="13" fill="#ff8fb8" transform="rotate(240)"/><ellipse cx="0" cy="-15" rx="9" ry="13" fill="#ff8fb8" transform="rotate(300)"/>
+      <ellipse cx="0" cy="-8" rx="6" ry="8" fill="#ffb3cd" transform="rotate(30)"/><ellipse cx="0" cy="-8" rx="6" ry="8" fill="#ffb3cd" transform="rotate(102)"/><ellipse cx="0" cy="-8" rx="6" ry="8" fill="#ffb3cd" transform="rotate(174)"/><ellipse cx="0" cy="-8" rx="6" ry="8" fill="#ffb3cd" transform="rotate(246)"/><ellipse cx="0" cy="-8" rx="6" ry="8" fill="#ffb3cd" transform="rotate(318)"/>
+      <circle r="8" fill="#ffd166"/><circle r="3.5" fill="#f2b93b"/>
+    </g></g>
+  </svg>`;
+  const CHOCO_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="chocoGrad" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#b3764f"/><stop offset=".55" stop-color="#6b3a24"/><stop offset="1" stop-color="#3d1b10"/></radialGradient></defs></svg>`;
+  const CHOCO_SVG = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="url(#chocoGrad)"/><path d="M8 17 C13 11 22 10 28 14" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".9"/><path d="M13 25 C18 21 25 21 31 25" stroke="#ff8fb8" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".85"/><circle cx="14" cy="11" r="3" fill="rgba(255,255,255,.28)"/></svg>`;
+  function giftWidget() {
+    const st = giftStatus(), opened = st.unlocked && giftOpened;
+    const wrap = el("div", { className: "gift" + (st.unlocked ? " unlocked" : " locked") + (opened ? " open" : "") });
+    const stage = el("div", { className: "gift-stage" });
+    const bouquet = el("div", { className: "bouquet" }); bouquet.innerHTML = BOUQUET_SVG; stage.append(bouquet);
+    stage.insertAdjacentHTML("beforeend", CHOCO_DEFS);
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach(n => { const c = el("span", { className: "choco c" + n }); c.innerHTML = `<span class="choco-in">${CHOCO_SVG}</span>`; stage.append(c) });
+    [1, 2, 3, 4, 5].forEach(n => stage.append(el("span", { className: "sparkle s" + n, textContent: n % 2 ? "✦" : "♥" })));
+    const boxBtn = el("button", { type: "button", className: "gift-box", "aria-label": st.unlocked ? (opened ? "Gift box opened" : "Open your gift") : "Gift box locked" });
+    boxBtn.innerHTML = GIFT_BOX_SVG + '<span class="gift-lock" aria-hidden="true">🔒</span>';
+    boxBtn.onclick = () => {
+      if (!st.unlocked) {
+        boxBtn.classList.remove("shake"); void boxBtn.offsetWidth; boxBtn.classList.add("shake");
+        clearTimeout(boxBtn._shake); boxBtn._shake = setTimeout(() => boxBtn.classList.remove("shake"), 600);
+        toast("ENGGGKKKK open mo muna yung letters and photos hehe 💌 " + st.letterDone + "/" + st.letterTotal + " letters · " + st.photoDone + "/" + st.photoTotal + " photos");
+        return;
+      }
+      giftOpened = true; saveProgress(); render();
+    };
+    stage.append(boxBtn); wrap.append(stage);
+    if (!st.unlocked) {
+      wrap.append(el("p", { className: "gift-hint", textContent: "Open all the letters and photos to unlock your gift" }));
+      wrap.append(el("p", { className: "gift-progress", textContent: "Letters " + st.letterDone + "/" + st.letterTotal + " · Photos " + st.photoDone + "/" + st.photoTotal }));
+    } else if (!opened) wrap.append(el("p", { className: "gift-hint", textContent: "Your gift is ready — tap the box!" }));
+    else wrap.append(el("p", { className: "gift-hint", textContent: "A little bouquet for you 💐" }));
+    return wrap;
+  }
   const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
   function render() {
     const app = $("app"); let kids = [];
@@ -104,7 +218,7 @@
       const h = el("div", {}); h.innerHTML = HEART; kids = [el("div", { className: "center" }, h,
         editing ? field("Big title", S.title, v => S.title = v.slice(0, 80)) : el("h1", { textContent: S.title }),
         editing ? field("Little line", S.sub, v => S.sub = v.slice(0, 100)) : el("p", { className: "sub", textContent: S.sub }),
-        el("button", { className: "btn", textContent: "Open your letters", onclick: () => go("letters") }))]
+        el("button", { className: "btn", textContent: "Open your letters", onclick: () => go("letters") })), giftWidget()]
     }
     if (tab === "letters") kids = [el("div", { className: "center" }, el("h2", { textContent: "My letters for you :>" }), el("p", { className: "sub", textContent: editing ? "tap one to rewrite it" : "tap mo yung heart, tapos lakasan mo yung sound mo hehe" })),
     ...S.letters.map((L, i) => el("button", { className: "env", onclick: () => openLetter(i) }, el("span", { className: "seal", textContent: "♥" }), el("span", { className: "t", textContent: L.t }))),

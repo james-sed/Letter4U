@@ -95,7 +95,6 @@
     if (tab === "song") kids = [el("div", { className: "center" }, el("h2", { textContent: "Our song" }), el("p", { className: "sub", textContent: S.song ? S.song.name : "a little music box tune" }),
       el("div", { className: "row" }, el("button", { className: "btn", textContent: playing ? "Pause song" : "Play song", onclick: () => { playing ? stop() : play(); render() } }), editing && el("button", { className: "soft", textContent: "Choose an MP3", onclick: () => $("songFile").click() })),
       el("p", { textContent: editing ? "Pick an MP3 or M4A from your phone, up to 8 MB. It plays each time a letter is opened." : "It plays each time you open a letter." }))];
-    if (canEdit) kids.push(el("div", { className: "row" }, el("button", { className: "soft", textContent: editing ? "Finish editing" : "Edit this gift", onclick: () => { editing = !editing; if (!editing && dirty) flush(); render() } })));
     app.replaceChildren(...kids.filter(Boolean));
     $("nav").replaceChildren(...[["home", "Midnight"], ["letters", "Letters"], ["photos", "Photos"], ["song", "Song"]].map(([k, n]) => el("button", { textContent: n, "aria-current": tab === k ? "page" : "false", onclick: () => go(k) })))
   }

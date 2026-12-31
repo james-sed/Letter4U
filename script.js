@@ -10,16 +10,16 @@
       { t: "My 2027 wishes for us", b: "Hmm, where do I even start? HAHAHA. I guess my biggest wish for us is that we never run out of reasons to enjoy each other's company. Sana kahit busy ang schedules natin or life gets a little hectic, we still find time for the little things. I wanna experience more firsts with you, discover new places, try random food spots, take silly pictures, make spontaneous plans, and collect memories that we'll randomly remember and laugh about someday. I also hope we get to see different sides of each other this year, even the makulit, sleepy, moody, and occasionally annoying ones HAHAHA. No pressure on what the future holds, let's just enjoy what we have and see where things take us. Also, praying we succeed sa defense, projects, exams, and more problems this year and upocoming years kasi its getting serious na rin. But I believe we can survive like we always do :) So ayun, here's to us and whatever 2027 has waiting for us. Hopefully, marami kang space sa calendar mo for me haaa jkkkkkkkk HAHAHHHAHAH." }
     ],
     photos: [
-      { id: "photos/first-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/second-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/third-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/fourth-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/fifth-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/sixth-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/seventh-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/eighth-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/ninth-photo.webp", c: "", n: "a little note about this picture..." },
-      { id: "photos/tenth-photo.webp", c: "", n: "a little note about this picture..." }
+      { id: "photos/first-photo.webp", c: "", n: "This is the first picture I took of us together virtually hehe..." },
+      { id: "photos/second-photo.webp", c: "", n: "This is our latest picture together after playing a horror game :>..." },
+      { id: "photos/third-photo.webp", c: "", n: "I love this picture since the moon is on top of us..." },
+      { id: "photos/fourth-photo.webp", c: "", n: "Not gonna lie, i did not notice the heart in the middle when I screenshotted this, it looked really cool..." },
+      { id: "photos/fifth-photo.webp", c: "", n: "One of my favorite pictures heheheheh alam mo na kung bakit..." },
+      { id: "photos/sixth-photo.webp", c: "", n: "One of my favorite drawings that I made for you :))..." },
+      { id: "photos/seventh-photo.webp", c: "", n: "Meteor gazing together while taking pictures AHHAHAH..." },
+      { id: "photos/eighth-photo.webp", c: "", n: "Our roblox names toegther in one frame, wala lang hehe..." },
+      { id: "photos/ninth-photo.webp", c: "", n: "A picture I took way back before, in secret hehe. Well most naman ng pictures ko dati in secret ko kinukuha..." },
+      { id: "photos/tenth-photo.webp", c: "", n: "Our online photobooth <3333 HEHEHEHHEHEH..." }
     ]
   };
   function withDefaultPhotos(saved) {

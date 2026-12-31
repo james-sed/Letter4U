@@ -48,8 +48,8 @@
     const note = (n, d, v) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = "triangle"; o.frequency.value = 440 * 2 ** ((n - 69) / 12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); nodes.push(o); if (nodes.length > 20) nodes.shift() };
     const step = () => { const n = TUNE[i % TUNE.length]; if (n) note(n, 1.3, .16); if (i % 8 === 0) note([48, 50, 45, 43][(i / 8) % 4], 2.6, .14); i++ }; step(); boxTimer = setInterval(step, 330)
   }
-  function startAudio(url) { if (audio.src !== new URL(url, location.href).href) audio.src = url; else audio.currentTime = 0; audio.play().catch(() => { playing = false; toast("Tap Play song to start the music."); }) }
-  function play(track) { stop(); playing = true; if (track) startAudio(track); else if (songUrl) startAudio(songUrl); else if (S.song) { playing = false; toast("Your song is still loading. Tap Play song in a moment.") } else box() }
+  function startAudio(url, restart) { if (audio.src !== new URL(url, location.href).href) audio.src = url; else if (restart) audio.currentTime = 0; audio.play().catch(() => { playing = false; toast("Tap Play song to start the music."); }) }
+  function play(track, restart = true) { stop(); playing = true; if (track) startAudio(track, restart); else if (songUrl) startAudio(songUrl, restart); else if (S.song) { playing = false; toast("Your song is still loading. Tap Play song in a moment.") } else box() }
   function stop() { playing = false; audio.pause(); clearInterval(boxTimer); nodes.forEach(o => { try { o.stop() } catch (e) { } }); nodes = [] }
   async function loadSong() {
     const s = S.song; if (!db || !s || s.ver === loadedVer) return; loadedVer = s.ver;
@@ -91,7 +91,7 @@
     openAt = i; const L = S.letters[i], sh = $("sheet"), track = letterSong(i); const close = () => { sh.hidden = true; openAt = -1; stop(); render() };
     const paper = editing ? el("div", {}, el("h2", { textContent: "Edit letter" }), field("Envelope title", L.t, v => L.t = v.slice(0, 60)), field("Letter", L.b, v => L.b = v.slice(0, 4000), true),
       el("div", { className: "row" }, el("button", { className: "btn", textContent: "Done", onclick: close }), S.letters.length > 1 && el("button", { className: "soft", textContent: "Delete letter", onclick: e => { if (e.target.dataset.sure) { S.letters.splice(i, 1); save(); close() } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to delete" } } })))
-      : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track); e.target.textContent = "Pause song" } } })));
+      : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track, false); e.target.textContent = "Pause song" } } })));
     sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(track); burst() }
   }
   const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
@@ -113,7 +113,7 @@
       editing ? el("input", { id: "c" + i, value: p.c, placeholder: "caption", "aria-label": "Caption " + (i + 1), oninput: e => { p.c = e.target.value.slice(0, 60); save() } }) : el("p", { textContent: p.c || "memory " + (i + 1) })))),
     editing && S.photos.length < 16 && el("div", { className: "row" }, el("button", { className: "soft", textContent: "Add two more frames", onclick: () => { S.photos.push({ id: "", c: "" }, { id: "", c: "" }); save(); render() } }))];
     if (tab === "song") kids = [el("div", { className: "center" }, el("h2", { textContent: "Our song" }), el("p", { className: "sub", textContent: S.song ? S.song.name : "a little music box tune" }),
-      el("div", { className: "row" }, el("button", { className: "btn", textContent: playing ? "Pause song" : "Play song", onclick: () => { playing ? stop() : play(); render() } }), editing && el("button", { className: "soft", textContent: "Choose an MP3", onclick: () => $("songFile").click() })),
+      el("div", { className: "row" }, el("button", { className: "btn", textContent: playing ? "Pause song" : "Play song", onclick: () => { playing ? stop() : play(undefined, false); render() } }), editing && el("button", { className: "soft", textContent: "Choose an MP3", onclick: () => $("songFile").click() })),
       el("p", { textContent: editing ? "Pick an MP3 or M4A from your phone, up to 8 MB. It plays each time a letter is opened." : "It plays each time you open a letter." }))];
     app.replaceChildren(...kids.filter(Boolean));
     $("nav").replaceChildren(...[["home", "Midnight"], ["letters", "Letters"], ["photos", "Photos"], ["song", "Song"]].map(([k, n]) => el("button", { textContent: n, "aria-current": tab === k ? "page" : "false", onclick: () => go(k) })))

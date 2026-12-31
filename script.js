@@ -10,22 +10,22 @@
       { t: "My 2027 wishes for us", b: "Hmm, where do I even start? HAHAHA. I guess my biggest wish for us is that we never run out of reasons to enjoy each other's company. Sana kahit busy ang schedules natin or life gets a little hectic, we still find time for the little things. I wanna experience more firsts with you, discover new places, try random food spots, take silly pictures, make spontaneous plans, and collect memories that we'll randomly remember and laugh about someday. I also hope we get to see different sides of each other this year, even the makulit, sleepy, moody, and occasionally annoying ones HAHAHA. No pressure on what the future holds, let's just enjoy what we have and see where things take us. Also, praying we succeed sa defense, projects, exams, and more problems this year and upocoming years kasi its getting serious na rin. But I believe we can survive like we always do :) So ayun, here's to us and whatever 2027 has waiting for us. Hopefully, marami kang space sa calendar mo for me haaa jkkkkkkkk HAHAHHHAHAH." }
     ],
     photos: [
-      { id: "photos/first-photo.webp", c: "" },
-      { id: "photos/second-photo.webp", c: "" },
-      { id: "photos/third-photo.webp", c: "" },
-      { id: "photos/fourth-photo.webp", c: "" },
-      { id: "photos/fifth-photo.webp", c: "" },
-      { id: "photos/sixth-photo.webp", c: "" },
-      { id: "photos/seventh-photo.webp", c: "" },
-      { id: "photos/eighth-photo.webp", c: "" },
-      { id: "photos/ninth-photo.webp", c: "" },
-      { id: "photos/tenth-photo.webp", c: "" }
+      { id: "photos/first-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/second-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/third-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/fourth-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/fifth-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/sixth-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/seventh-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/eighth-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/ninth-photo.webp", c: "", n: "a little note about this picture..." },
+      { id: "photos/tenth-photo.webp", c: "", n: "a little note about this picture..." }
     ]
   };
   function withDefaultPhotos(saved) {
     const list = Array.isArray(saved && saved.photos) ? saved.photos : [];
-    const merged = DEF.photos.map((d, i) => { const p = list[i]; return p && p.id ? { id: p.id, c: p.c || "" } : { id: d.id, c: (p && p.c) || "" } });
-    list.slice(DEF.photos.length).forEach(p => { if (p && p.id) merged.push({ id: p.id, c: p.c || "" }) });
+    const merged = DEF.photos.map((d, i) => { const p = list[i]; return { id: p && p.id ? p.id : d.id, c: (p && p.c) || "", n: (p && p.n) || d.n || "" } });
+    list.slice(DEF.photos.length).forEach(p => { if (p && p.id) merged.push({ id: p.id, c: p.c || "", n: p.n || "" }) });
     return merged;
   }
   let S = structuredClone(DEF), db = null, assets = null, canEdit = true, editing = false, tab = "home", slot = 0, ready = false, openAt = -1;
@@ -71,6 +71,18 @@
       : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(track, false); e.target.textContent = "Pause song" } } })));
     sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(track); burst() }
   }
+  function openPhoto(i) {
+    const p = S.photos[i], sh = $("sheet"); if (!p || !p.id) return;
+    const note = p.n || "a little note about this picture...";
+    sh.replaceChildren(
+      el("div", { className: "memory" },
+        el("img", { className: "big", src: src(p.id), alt: p.c || note || "Our photo" }),
+        el("aside", { className: "note", "aria-label": "Note about this photo" },
+          el("span", { className: "note-label", textContent: "little note" }),
+          el("p", { textContent: note }))),
+      el("div", { className: "row" }, el("button", { className: "btn", textContent: "Close", onclick: () => sh.hidden = true })));
+    sh.hidden = false; sh.scrollTop = 0;
+  }
   const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
   function render() {
     const app = $("app"); let kids = [];
@@ -85,7 +97,7 @@
     editing && S.letters.length < 10 && el("button", { className: "soft", textContent: "Add a letter", onclick: () => { S.letters.push({ t: "A new letter", b: "" }); save(); render(); openLetter(S.letters.length - 1) } })];
     if (tab === "photos") kids = [el("div", { className: "center" }, el("h2", { textContent: "Us, U and me, Me & U :>" }), el("p", { className: "sub", textContent: editing ? "tap a frame to add a photo" : "tap a photo to see it bigger" })),
     el("div", { className: "grid" }, ...S.photos.map((p, i) => el("div", { className: "pol" },
-      el("button", { "aria-label": "Photo " + (i + 1), onclick: () => { if (editing) { slot = i; $("photoFile").click() } else if (p.id) { $("sheet").replaceChildren(el("img", { className: "big", src: src(p.id), alt: p.c || "Our photo" }), el("p", { className: "sub center", textContent: p.c }), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Close", onclick: () => $("sheet").hidden = true }))); $("sheet").hidden = false } } },
+      el("button", { "aria-label": "Photo " + (i + 1), onclick: () => { if (editing) { slot = i; $("photoFile").click() } else if (p.id) openPhoto(i) } },
         p.id ? el("img", { src: src(p.id), alt: p.c || "Our photo" }) : (editing ? "+ Add photo" : "♥")),
       editing ? el("input", { id: "c" + i, value: p.c, placeholder: "caption", "aria-label": "Caption " + (i + 1), oninput: e => { p.c = e.target.value.slice(0, 60); save() } }) : el("p", { textContent: p.c || "memory " + (i + 1) })))),
     editing && S.photos.length < 16 && el("div", { className: "row" }, el("button", { className: "soft", textContent: "Add two more frames", onclick: () => { S.photos.push({ id: "", c: "" }, { id: "", c: "" }); save(); render() } }))];

@@ -1,0 +1,115 @@
+(() => {
+  const DEF = {
+    title: "Happy New Year, my love", sub: "a few things I saved for midnight",
+    letters: [
+      { t: "Open me first", b: "Hi, favorite person.\n\nBefore the fireworks get all the attention, I wanted some of yours. You made this year softer, louder and a lot more fun.\n\nLove,\nme" },
+      { t: "When the clock strikes twelve", b: "10, 9, 8...\n\nThis is your official notice: you owe me one midnight kiss. Late payments collect interest, payable in more kisses." },
+      { t: "My 2027 wishes for us", b: "More slow mornings.\nMore silly photos.\nMore food we argue about and then both love.\nMore you, please." },
+      { t: "Open when you miss me", b: "I'm probably missing you too.\n\nPlay the song, look at our pictures, then message me the word \"pickle\" so I know." }],
+    photos: Array.from({ length: 8 }, () => ({ id: "", c: "" })), song: null
+  };
+  let S = structuredClone(DEF), db = null, assets = null, canEdit = true, editing = false, tab = "home", slot = 0, songUrl = "", loadedVer = "", ready = false, openAt = -1;
+  const $ = id => document.getElementById(id);
+  function el(tag, props, ...kids) { const e = document.createElement(tag); for (const k in props || {}) { if (k.startsWith("on")) e[k] = props[k]; else if (k in e && k !== "list") e[k] = props[k]; else e.setAttribute(k, props[k]) } e.append(...kids.filter(x => x != null && x !== false)); return e }
+  let tt; function toast(m) { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tt); tt = setTimeout(() => $("toast").hidden = true, 4200) }
+
+  /* saving */
+  let timer, chain = Promise.resolve(), dirty = false;
+  function save() { if (!db) { if (ready) toast("Preview only: changes here aren't saved."); return } dirty = true; clearTimeout(timer); timer = setTimeout(flush, 600) }
+  function flush() { clearTimeout(timer); const body = structuredClone(S); chain = chain.then(() => db.doc("gift/main").set(body)).then(() => { dirty = false }).catch(() => toast("Couldn't save. Check your connection and try again.")); return chain }
+
+  /* music: your song, or a built-in music box tune */
+  const audio = new Audio(); audio.loop = true; let ac, boxTimer, playing = false, nodes = [];
+  const TUNE = [72, 76, 79, 83, 81, 79, 76, 0, 74, 77, 81, 84, 83, 81, 79, 0, 76, 79, 84, 88, 86, 84, 81, 79, 77, 76, 74, 79, 72, 0, 0, 0];
+  function box() {
+    let i = 0; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    const note = (n, d, v) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = "triangle"; o.frequency.value = 440 * 2 ** ((n - 69) / 12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); nodes.push(o); if (nodes.length > 20) nodes.shift() };
+    const step = () => { const n = TUNE[i % TUNE.length]; if (n) note(n, 1.3, .16); if (i % 8 === 0) note([48, 50, 45, 43][(i / 8) % 4], 2.6, .14); i++ }; step(); boxTimer = setInterval(step, 330)
+  }
+  function play() { stop(); playing = true; if (songUrl) { audio.currentTime = 0; audio.play().catch(() => { playing = false; toast("Tap Play song to start the music."); }) } else if (S.song) { playing = false; toast("Your song is still loading. Tap Play song in a moment.") } else box() }
+  function stop() { playing = false; audio.pause(); clearInterval(boxTimer); nodes.forEach(o => { try { o.stop() } catch (e) { } }); nodes = [] }
+  async function loadSong() {
+    const s = S.song; if (!db || !s || s.ver === loadedVer) return; loadedVer = s.ver;
+    try {
+      const parts = await Promise.all(Array.from({ length: s.n }, (_, i) => db.doc("song/" + s.ver + "-" + i).get()));
+      const bin = atob(parts.map(p => p.data().d).join("")), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++)u[i] = bin.charCodeAt(i);
+      songUrl = URL.createObjectURL(new Blob([u], { type: s.type })); audio.src = songUrl
+    } catch (e) { loadedVer = ""; toast("The song didn't load. Reopen the page to retry.") }
+  }
+  $("songFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return toast("That file is over 8 MB. Pick a smaller MP3.");
+    stop(); songUrl = URL.createObjectURL(f); audio.src = songUrl;
+    if (!db) { S.song = { name: f.name, ver: "local", n: 0, type: f.type }; render(); return toast("Song added for this visit only.") }
+    toast("Saving your song. Keep this page open.");
+    try {
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(f) });
+      const ver = "v" + Date.now(), size = 200000, n = Math.ceil(data.length / size), old = S.song;
+      for (let i = 0; i < n; i++)await db.doc("song/" + ver + "-" + i).set({ d: data.slice(i * size, (i + 1) * size) });
+      S.song = { name: f.name.slice(0, 80), ver, n, type: f.type || "audio/mpeg" }; loadedVer = ver; await flush();
+      if (old) for (let i = 0; i < old.n; i++)db.doc("song/" + old.ver + "-" + i).delete().catch(() => { });
+      render(); toast("Song saved.")
+    } catch (err) { toast("The song didn't save. Try a smaller MP3.") }
+  };
+
+  /* photos */
+  function shrink(f) { return new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(f); img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = el("canvas", { width: img.width * k, height: img.height * k }); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(), "image/jpeg", .85) }; img.onerror = no; img.src = u }) }
+  const src = id => id.startsWith("blob:") ? id : "/_blob/" + id;
+  $("photoFile").onchange = async e => {
+    const f = e.target.files[0], i = slot; e.target.value = ""; if (!f) return;
+    try { const b = await shrink(f); if (assets) { toast("Adding your photo..."); S.photos[i].id = (await assets.upload(b)).id; save() } else { S.photos[i].id = URL.createObjectURL(b); toast("Photo added for this visit only.") } render(); toast("Photo added.") }
+    catch (err) { toast("That photo didn't upload. Try a JPG or PNG.") }
+  };
+
+  /* screens */
+  function burst() { for (let i = 0; i < 18; i++) { const s = el("span", { className: "spark", textContent: ["♥", "✦", "♥", "✧"][i % 4] }); const a = i / 18 * 6.283; s.style.cssText = `left:50%;top:38%;color:var(${i % 2 ? "--gold" : "--pink"});--x:${Math.cos(a) * 170}px;--y:${Math.sin(a) * 220}px`; document.body.append(s); setTimeout(() => s.remove(), 1300) } }
+  function field(label, value, on, area) { const id = "f" + label.replace(/\W/g, ""); return el("div", {}, el("label", { htmlFor: id, textContent: label }), el(area ? "textarea" : "input", { id, value, rows: area ? 9 : undefined, oninput: e => { on(e.target.value); save() } })) }
+  function openLetter(i) {
+    openAt = i; const L = S.letters[i], sh = $("sheet"); const close = () => { sh.hidden = true; openAt = -1; stop(); render() };
+    const paper = editing ? el("div", {}, el("h2", { textContent: "Edit letter" }), field("Envelope title", L.t, v => L.t = v.slice(0, 60)), field("Letter", L.b, v => L.b = v.slice(0, 4000), true),
+      el("div", { className: "row" }, el("button", { className: "btn", textContent: "Done", onclick: close }), S.letters.length > 1 && el("button", { className: "soft", textContent: "Delete letter", onclick: e => { if (e.target.dataset.sure) { S.letters.splice(i, 1); save(); close() } else { e.target.dataset.sure = 1; e.target.textContent = "Tap again to delete" } } })))
+      : el("div", {}, el("div", { className: "paper" }, el("h2", { textContent: L.t }), el("p", { textContent: L.b })), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Seal it again", onclick: close }), el("button", { className: "soft", textContent: "Pause song", onclick: e => { if (playing) { stop(); e.target.textContent = "Play song" } else { play(); e.target.textContent = "Pause song" } } })));
+    sh.replaceChildren(paper); sh.hidden = false; sh.scrollTop = 0; if (!editing) { play(); burst() }
+  }
+  const HEART = '<svg class="heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#e8315f" d="M50 90C20 68 2 50 2 28 2 13 13 2 27 2c10 0 19 6 23 15C54 8 63 2 73 2c14 0 25 11 25 26 0 22-18 40-48 62z"/><text x="50" y="47" text-anchor="middle" font-family="Fraunces,serif" font-size="23" fill="#fff6f9">2027</text></svg>';
+  const clock = el("div", { className: "clock" });
+  function tick() {
+    const ms = new Date(2027, 0, 1) - Date.now(); if (ms <= 0) { clock.replaceChildren(el("div", {}, el("b", { textContent: "It's 2027!" }), "Kiss me")); return }
+    const t = Math.floor(ms / 1000); clock.replaceChildren(...[[Math.floor(t / 3600), "hours"], [Math.floor(t / 60) % 60, "minutes"], [t % 60, "seconds"]].map(([v, n]) => el("div", {}, el("b", { textContent: String(v).padStart(2, "0") }), n)))
+  }
+  let was = Date.now() < new Date(2027, 0, 1); setInterval(() => { tick(); if (was && Date.now() >= new Date(2027, 0, 1)) { was = false; burst() } }, 1000);
+  function render() {
+    const app = $("app"); let kids = [];
+    if (tab === "home") {
+      const h = el("div", {}); h.innerHTML = HEART; kids = [el("div", { className: "center" }, h,
+        editing ? field("Big title", S.title, v => S.title = v.slice(0, 80)) : el("h1", { textContent: S.title }),
+        editing ? field("Little line", S.sub, v => S.sub = v.slice(0, 100)) : el("p", { className: "sub", textContent: S.sub }),
+        clock, el("button", { className: "btn", textContent: "Open your letters", onclick: () => go("letters") }))]
+    }
+    if (tab === "letters") kids = [el("div", { className: "center" }, el("h2", { textContent: "Your letters" }), el("p", { className: "sub", textContent: editing ? "tap one to rewrite it" : "tap a heart, turn your sound on" })),
+    ...S.letters.map((L, i) => el("button", { className: "env", onclick: () => openLetter(i) }, el("span", { className: "seal", textContent: "♥" }), el("span", { className: "t", textContent: L.t }))),
+    editing && S.letters.length < 10 && el("button", { className: "soft", textContent: "Add a letter", onclick: () => { S.letters.push({ t: "A new letter", b: "" }); save(); render(); openLetter(S.letters.length - 1) } })];
+    if (tab === "photos") kids = [el("div", { className: "center" }, el("h2", { textContent: "Us, mostly" }), el("p", { className: "sub", textContent: editing ? "tap a frame to add a photo" : "tap a photo to see it bigger" })),
+    el("div", { className: "grid" }, ...S.photos.map((p, i) => el("div", { className: "pol" },
+      el("button", { "aria-label": "Photo " + (i + 1), onclick: () => { if (editing) { slot = i; $("photoFile").click() } else if (p.id) { $("sheet").replaceChildren(el("img", { className: "big", src: src(p.id), alt: p.c || "Our photo" }), el("p", { className: "sub center", textContent: p.c }), el("div", { className: "row" }, el("button", { className: "btn", textContent: "Close", onclick: () => $("sheet").hidden = true }))); $("sheet").hidden = false } } },
+        p.id ? el("img", { src: src(p.id), alt: p.c || "Our photo" }) : (editing ? "+ Add photo" : "♥")),
+      editing ? el("input", { id: "c" + i, value: p.c, placeholder: "caption", "aria-label": "Caption " + (i + 1), oninput: e => { p.c = e.target.value.slice(0, 60); save() } }) : el("p", { textContent: p.c || "memory " + (i + 1) })))),
+    editing && S.photos.length < 16 && el("div", { className: "row" }, el("button", { className: "soft", textContent: "Add two more frames", onclick: () => { S.photos.push({ id: "", c: "" }, { id: "", c: "" }); save(); render() } }))];
+    if (tab === "song") kids = [el("div", { className: "center" }, el("h2", { textContent: "Our song" }), el("p", { className: "sub", textContent: S.song ? S.song.name : "a little music box tune" }),
+      el("div", { className: "row" }, el("button", { className: "btn", textContent: playing ? "Pause song" : "Play song", onclick: () => { playing ? stop() : play(); render() } }), editing && el("button", { className: "soft", textContent: "Choose an MP3", onclick: () => $("songFile").click() })),
+      el("p", { textContent: editing ? "Pick an MP3 or M4A from your phone, up to 8 MB. It plays each time a letter is opened." : "It plays each time you open a letter." }))];
+    if (canEdit) kids.push(el("div", { className: "row" }, el("button", { className: "soft", textContent: editing ? "Finish editing" : "Edit this gift", onclick: () => { editing = !editing; if (!editing && dirty) flush(); render() } })));
+    app.replaceChildren(...kids.filter(Boolean));
+    $("nav").replaceChildren(...[["home", "Midnight"], ["letters", "Letters"], ["photos", "Photos"], ["song", "Song"]].map(([k, n]) => el("button", { textContent: n, "aria-current": tab === k ? "page" : "false", onclick: () => go(k) })))
+  }
+  function go(k) { tab = k; render(); scrollTo(0, 0) }
+  tick(); render();
+  (async () => {
+    const c = window.claude; if (!c) { ready = true; return }
+    const [d, a, u] = await Promise.all([c.use("db"), c.use("assets"), c.use("user")]);
+    assets = a; const edit = u ? await u.canEdit() : false;
+    canEdit = !!edit; if (!edit) editing = false;
+    if (d) { db = d; db.doc("gift/main").onSnapshot(s => { if (s.exists && !dirty) { S = { ...structuredClone(DEF), ...structuredClone(s.data()) }; loadSong(); const a = document.activeElement; if (!editing || !a || !/INPUT|TEXTAREA/.test(a.tagName)) if (openAt < 0) render() } }, () => toast("Couldn't load the saved gift. Reopen the page.")) }
+    ready = true; render()
+  })();
+})();

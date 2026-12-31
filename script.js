@@ -7,8 +7,8 @@
         b: "Hi, my favorite person.\n\nHappy, happy New Year!!\nAs we welcome another year. I hope this coming year brings you lots of happiness, good health, and everything your heart wishes for. I hope I still get to be part of your days and make more happy memories with you this year. More moments, late-night talks, gaming sesh, hang outss, gala heheh. Stay safe always and foreverrr, you better take care of yourself kasi bawal ka mawala sa 2027 ku 🫶 gumawa ako sarili ko website para maangas hehehehe"
       },
       { t: "When the clock strikes twelve", b: "10, 9, 8...\n\nThis is your official notice: you owe me one midnight kiss. Late payments collect interest, payable in more kisses." },
-      { t: "My 2027 wishes for us", b: "More slow mornings.\nMore silly photos.\nMore food we argue about and then both love.\nMore you, please." },
-      { t: "Open when you miss me", b: "I'm probably missing you too.\n\nPlay the song, look at our pictures, then message me the word \"pickle\" so I know." }],
+      { t: "My 2027 wishes for us", b: "More slow mornings.\nMore silly photos.\nMore food we argue about and then both love.\nMore you, please." }
+    ],
     photos: Array.from({ length: 8 }, () => ({ id: "", c: "" })), song: null
   };
   let S = structuredClone(DEF), db = null, assets = null, canEdit = true, editing = false, tab = "home", slot = 0, songUrl = "", loadedVer = "", ready = false, openAt = -1;
@@ -83,7 +83,7 @@
         editing ? field("Little line", S.sub, v => S.sub = v.slice(0, 100)) : el("p", { className: "sub", textContent: S.sub }),
         el("button", { className: "btn", textContent: "Open your letters", onclick: () => go("letters") }))]
     }
-    if (tab === "letters") kids = [el("div", { className: "center" }, el("h2", { textContent: "Your letters" }), el("p", { className: "sub", textContent: editing ? "tap one to rewrite it" : "tap a heart, turn your sound on" })),
+    if (tab === "letters") kids = [el("div", { className: "center" }, el("h2", { textContent: "My letters for you :>" }), el("p", { className: "sub", textContent: editing ? "tap one to rewrite it" : "tap a heart, turn your sound on" })),
     ...S.letters.map((L, i) => el("button", { className: "env", onclick: () => openLetter(i) }, el("span", { className: "seal", textContent: "♥" }), el("span", { className: "t", textContent: L.t }))),
     editing && S.letters.length < 10 && el("button", { className: "soft", textContent: "Add a letter", onclick: () => { S.letters.push({ t: "A new letter", b: "" }); save(); render(); openLetter(S.letters.length - 1) } })];
     if (tab === "photos") kids = [el("div", { className: "center" }, el("h2", { textContent: "Us, mostly" }), el("p", { className: "sub", textContent: editing ? "tap a frame to add a photo" : "tap a photo to see it bigger" })),
